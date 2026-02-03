@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Auto Reminder App</title>
+    <!-- Load EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; padding: 20px; text-align: center; }
+        .container { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        input, textarea { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
+        button { background-color: #007bff; color: white; padding: 15px 30px; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; width: 100%; }
+        button:disabled { background-color: #ccc; }
+        #status { margin-top: 20px; font-weight: bold; color: #333; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Set Reminder & Email</h2>
+    
+    <input type="email" id="userEmail" placeholder="Enter Receiver Email">
+    <input type="datetime-local" id="reminderTime">
+    <textarea id="userMessage" rows="4" placeholder="Enter your message here..."></textarea>
+    
+    <button onclick="setReminder()" id="btnSet">Start Timer</button>
+    
+    <div id="status"></div>
+    <button onclick="location.reload()" id="btnReset" class="hidden">Set New Reminder</button>
+</div>
+
+<!-- Audio for Alarm Sound -->
+<audio id="alarmSound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" preload="auto"></audio>
+
+<script>
+    // --- CONFIGURE YOUR KEYS HERE ---
+    const PUBLIC_KEY = "aoy_b-1D7zaiL74PC";  
+    const SERVICE_ID = "service_bes2qu5"; 
+    const TEMPLATE_ID = "template_b42ojuf";
+    // --------------------------------
+
+    (function(){
+        emailjs.init(PUBLIC_KEY);
+    })();
+
+    function setReminder() {
+        const email = document.getElementById('userEmail').value;
+        const timeInput = document.getElementById('reminderTime').value;
+        const message = document.getElementById('userMessage').value;
+        const statusDiv = document.getElementById('status');
+        const btn = document.getElementById('btnSet');
+
+        if(!email || !timeInput || !message) {
+            alert("Please fill in all fields.");
+            return;
+        }
+
+        const targetTime = new Date(timeInput).getTime();
+        const now = new Date().getTime();
+        const timeDiff = targetTime - now;
+
+        if (timeDiff < 0) {
+            alert("Please select a future time.");
+            return;
+        }
+
+        // UI Updates
+        btn.disabled = true;
+        btn.innerText = "Timer Running...";
+        statusDiv.innerText = "Waiting to send email at " + new Date(targetTime).toLocaleTimeString();
+
+        // Set the timer
+        setTimeout(() => {
+            triggerAlarm(email, message);
+        }, timeDiff);
+    }
+
+    function triggerAlarm(email, message) {
+        // 1. Play Sound
+        document.getElementById('alarmSound').play();
+        
+        // 2. Send Email
+        document.getElementById('status').innerText = "Sending Email...";
+        
+        const templateParams = {
+            to_email: email,
+            message: message,
+            subject: "Reminder Alert!"
+        };
+
+        emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams)
+            .then(function(response) {
+                alert("ALARM! Email sent successfully!");
+                document.getElementById('status').innerText = "Email Sent!";
+                document.getElementById('btnReset').style.display = "block";
+            }, function(error) {
+                alert("Alarm rang, but Email failed: " + JSON.stringify(error));
+            });
+    }
+</script>
+
+</body>
+</html>
